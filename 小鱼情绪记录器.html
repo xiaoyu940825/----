@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小鱼情绪记录器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4F46E5, #7C3AED);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .emotion-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            padding: 30px 20px;
+        }
+
+        .emotion-btn {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 20px;
+            font-size: 48px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .emotion-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .emotion-btn:active {
+            transform: scale(0.95);
+        }
+
+        .emotion-label {
+            display: block;
+            font-size: 12px;
+            margin-top: 5px;
+            color: #64748b;
+        }
+
+        .today-records {
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .today-records h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #1e293b;
+        }
+
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f8fafc;
+            border-radius: 10px;
+        }
+
+        .record-emoji {
+            font-size: 24px;
+            margin-right: 15px;
+        }
+
+        .record-time {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .calendar-view {
+            padding: 20px;
+            display: none;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-day.has-record {
+            font-size: 20px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #4F46E5;
+            font-weight: 600;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 320px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .intensity-slider {
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        .note-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin: 10px 0;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #4F46E5;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 0;
+            }
+            
+            .container {
+                border-radius: 0;
+                min-height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐟 小鱼情绪记录</h1>
+            <p>今天感觉怎么样？</p>
+        </div>
+
+        <div id="recordView">
+            <div class="emotion-grid">
+                <button class="emotion-btn" data-emotion="😊" data-label="开心">
+                    😊
+                    <span class="emotion-label">开心</span>
+                </button>
+                <button class="emotion-btn" data-emotion="😢" data-label="难过">
+                    😢
+                    <span class="emotion-label">难过</span>
+                </button>
+                <button class="emotion-btn" data-emotion="😡" data-label="生气">
+                    😡
+                    <span class="emotion-label">生气</span>
+                </button>
+                <button class="emotion-btn" data-emotion="😰" data-label="焦虑">
+                    😰
+                    <span class="emotion-label">焦虑</span>
+                </button>
+                <button class="emotion-btn" data-emotion="😐" data-label="平静">
+                    😐
+                    <span class="emotion-label">平静</span>
+                </button>
+                <button class="emotion-btn" data-emotion="😴" data-label="疲惫">
+                    😴
+                    <span class="emotion-label">疲惫</span>
+                </button>
+            </div>
+
+            <div class="today-records">
+                <h3>今日记录</h3>
+                <div id="todayRecordsList">
+                    <div class="empty-state">
+                        今天还没有记录哦～
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="calendarView" class="calendar-view">
+            <div class="calendar-header">
+                <button onclick="changeMonth(-1)">‹</button>
+                <span id="calendarTitle">2025年8月</span>
+                <button onclick="changeMonth(1)">›</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <div class="nav-tabs">
+            <div class="nav-tab active" onclick="showView('record')">记录</div>
+            <div class="nav-tab" onclick="showView('calendar')">日历</div>
+            <div class="nav-tab" onclick="showStats()">统计</div>
+        </div>
+    </div>
+
+    <!-- 记录详情弹窗 -->
+    <div id="recordModal" class="modal">
+        <div class="modal-content">
+            <h3>记录此刻情绪</h3>
+            <div id="selectedEmoji" style="font-size: 48px; margin: 20px 0;">😊</div>
+            <label>强度: <span id="intensityValue">5</span></label>
+            <input type="range" id="intensitySlider" class="intensity-slider" min="1" max="10" value="5">
+            <textarea id="noteInput" class="note-input" placeholder="添加备注（可选）..."></textarea>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveRecord()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let records = JSON.parse(localStorage.getItem('emotionRecords')) || [];
+        let currentEmotion = null;
+        let currentView = 'record';
+        let currentDate = new Date();
+        let calendarDate = new Date();
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTodayRecords();
+            renderCalendar();
+            
+            // 绑定事件
+            document.querySelectorAll('.emotion-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    currentEmotion = this.dataset.emotion;
+                    document.getElementById('selectedEmoji').textContent = currentEmotion;
+                    document.getElementById('recordModal').style.display = 'flex';
+                });
+            });
+
+            document.getElementById('intensitySlider').addEventListener('input', function() {
+                document.getElementById('intensityValue').textContent = this.value;
+            });
+        });
+
+        // 保存记录
+        function saveRecord() {
+            const record = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                emotion: currentEmotion,
+                intensity: parseInt(document.getElementById('intensitySlider').value),
+                note: document.getElementById('noteInput').value.trim()
+            };
+            
+            records.unshift(record);
+            localStorage.setItem('emotionRecords', JSON.stringify(records));
+            
+            closeModal();
+            updateTodayRecords();
+            renderCalendar();
+            
+            // 重置表单
+            document.getElementById('intensitySlider').value = 5;
+            document.getElementById('intensityValue').textContent = '5';
+            document.getElementById('noteInput').value = '';
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('recordModal').style.display = 'none';
+            currentEmotion = null;
+        }
+
+        // 更新今日记录
+        function updateTodayRecords() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecords = records.filter(r => r.date === today);
+            const container = document.getElementById('todayRecordsList');
+            
+            if (todayRecords.length === 0) {
+                container.innerHTML = '<div class="empty-state">今天还没有记录哦～</div>';
+            } else {
+                container.innerHTML = todayRecords.map(record => `
+                    <div class="record-item">
+                        <span class="record-emoji">${record.emotion}</span>
+                        <div>
+                            <div>强度: ${record.intensity}/10</div>
+                            <div class="record-time">${record.time}</div>
+                            ${record.note ? `<div style="font-size: 12px; color: #64748b;">${record.note}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 切换视图
+        function showView(view) {
+            currentView = view;
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('recordView').style.display = view === 'record' ? 'block' : 'none';
+            document.getElementById('calendarView').style.display = view === 'calendar' ? 'block' : 'none';
+            
+            if (view === 'calendar') {
+                renderCalendar();
+            }
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const year = calendarDate.getFullYear();
+            const month = calendarDate.getMonth();
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            document.getElementById('calendarTitle').textContent = `${year}年${month + 1}月`;
+            
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            
+            // 添加星期标题
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            weekdays.forEach(day => {
+                const dayEl = document.createElement('div');
+                dayEl.textContent = day;
+                dayEl.style.fontWeight = 'bold';
+                dayEl.style.color = '#64748b';
+                grid.appendChild(dayEl);
+            });
+            
+            // 添加日期
+            for (let i = 0; i < 42; i++) {
+                const date = new Date(startDate);
+                date.setDate(startDate.getDate() + i);
+                
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day';
+                dayEl.textContent = date.getDate();
+                
+                if (date.getMonth() !== month) {
+                    dayEl.style.opacity = '0.3';
+                }
+                
+                const dateStr = date.toISOString().split('T')[0];
+                const dayRecords = records.filter(r => r.date === dateStr);
+                
+                if (dayRecords.length > 0) {
+                    const dominant = dayRecords.reduce((prev, current) => 
+                        prev.intensity > current.intensity ? prev : current
+                    );
+                    dayEl.textContent = dominant.emotion;
+                    dayEl.className += ' has-record';
+                }
+                
+                grid.appendChild(dayEl);
+            }
+        }
+
+        // 切换月份
+        function changeMonth(direction) {
+            calendarDate.setMonth(calendarDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        // 显示统计
+        function showStats() {
+            alert('统计功能开发中...');
+        }
+
+        // 点击空白处关闭弹窗
+        window.onclick = function(event) {
+            const modal = document.getElementById('recordModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
